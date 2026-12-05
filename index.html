@@ -14,6 +14,29 @@ window.SINCAP_NOT = {
   metin: 'Bunu sadece senin için yaptım.\nKendine iyi bak, sincap yanaklı.',
   imza: 'Amir'
 };
+/* ============================================================
+   OYUN HEDİYELERİ: Notun içindeki oyun düğmesiyle açılır.
+   Her oyun bitince sıradaki hediye açılır (yukarıdan aşağı).
+   Kazandıktan 10 gün sonra yeni fındık saklanır, ayda en fazla 3.
+   Oyun her gün ekranlardan birine saklanan fındıkla açılır
+   (bulamadığı fındık kaybolmaz, bulana kadar bekler).
+   Her hediyede oyun türü rastgele gelir (kartlar, yakala, takip,
+   fındık yağmuru, fındık nerede, koşu); aynı oyun üst üste gelmez.
+   Her hediye çift tırnak içinde, sonunda virgül. Sonradan yeni
+   hediye ekleyebilirsin. Bir hediyenin yazısını değiştirirsen
+   o hediye yeniden kilitlenir.
+   ============================================================ */
+window.SINCAP_HEDIYELER = [
+  "Tiyatro gecesi, oyunu sen seçiyorsun",
+  "Birlikte Lego yapma gecesi",
+  "Birlikte seramik ya da resim atölyesi",
+  "Senin seçtiğin yeni bir restoran",
+  "Bir saksı bitki, adını sen koyuyorsun",
+  "Fotoğraf günü: gün boyu çekiyoruz, en güzellerini bastırıyoruz",
+  "Şirince ya da Alaçatı'da bir gün, rotayı sen seçiyorsun",
+  "Şehir dışında yıldız gecesi, battaniye ve sıcak çikolata benden",
+  "Hafta sonu pikniği, sepeti ben hazırlıyorum",
+];
 </script>
 <meta name="description" content="Regl ve döngü takibi">
 <meta name="format-detection" content="telephone=no">
@@ -287,6 +310,124 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .note { font: italic 400 22px/1.5 var(--serif); margin: 10px 0 0; }
 .sign { text-align: right; font: italic 650 21px/1 var(--serif); color: var(--moss); margin: 14px 4px 0 0; }
 
+/* Okunmamış not varken sincap ara ara kıpırdar */
+.mascot.psst svg { animation: psst 4s ease-in-out 1s infinite; }
+@keyframes psst {
+  0%, 74%, 100% { transform: none; }
+  78% { transform: rotate(-8deg); }
+  82% { transform: rotate(7deg); }
+  86% { transform: rotate(-5deg); }
+  90% { transform: rotate(3deg); }
+  94% { transform: none; }
+}
+
+/* Sincabın oyunu: kart eşleştirme */
+.oyun-bilgi { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 10px; color: var(--ink-2); font-size: 16px; }
+.oyun-bilgi b { color: var(--ink); font: 600 19px/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.tahta { display: grid; gap: 8px; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); }
+.kart { position: relative; aspect-ratio: 3 / 4; padding: 0; border: 0; background: none; perspective: 600px; }
+.kart .ic { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transition: transform .35s ease; }
+.kart.acik .ic { transform: rotateY(180deg); }
+.yuz { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.yuz.arka { background: var(--moss); }
+.yuz.on { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line); transform: rotateY(180deg); }
+.yuz svg { display: block; width: 76%; height: auto; }
+.kart.bulundu .yuz.on { box-shadow: inset 0 0 0 2.5px var(--gold); }
+.kart.bulundu { animation: bul .45s ease .3s; }
+@keyframes bul { 50% { transform: scale(1.07); } }
+.odul { text-align: center; padding: 6px 0 4px; animation: odulIn .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes odulIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+.odul-sincap { width: 140px; margin: 0 auto; }
+.odul-sincap svg { display: block; width: 100%; height: auto; transform-origin: 50% 92%; animation: hop .6s .25s cubic-bezier(.3, .7, .4, 1) both; }
+.odul .tebrik { font: italic 400 21px/1.3 var(--serif); color: var(--moss); margin: 4px 0 6px; }
+.odul .hediye { font: 600 29px/1.15 var(--serif); margin: 0 0 10px; text-wrap: balance; }
+.odul .ipucu { color: var(--ink-2); font-size: 15px; margin: 0 0 16px; }
+.oyun-ad { font: italic 600 22px/1.2 var(--serif); color: var(--moss); margin: 4px 0 4px; }
+.oyun-basla { margin-top: 14px; }
+.secici { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
+.secici button { flex: 1 1 28%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 20px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); font-size: 15px; color: var(--ink); }
+.secici button[aria-current="true"] { background: var(--sprout-soft); box-shadow: none; font-weight: 700; }
+.secici-not { margin: 6px 0 4px; }
+/* Yakala */
+.yuvalar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; touch-action: manipulation; }
+.yuva { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: var(--sprout-soft); }
+.yuva .delik { position: absolute; left: 14%; right: 14%; bottom: 12%; height: 24%; border-radius: 50%; background: rgba(46, 42, 34, .55); }
+.yuva .cikan { position: absolute; left: 12%; right: 12%; top: 0; bottom: 24%; overflow: hidden; }
+.yuva .cikan svg { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; transform: translateY(105%); transition: transform .14s ease-out; }
+.yuva.up .cikan svg { transform: translateY(14%); }
+.yuva.vuruldu .cikan svg { transform: translateY(105%) rotate(-12deg); transition-duration: .22s; }
+/* Takip */
+.takip-durum { text-align: center; font: italic 400 21px/1.3 var(--serif); color: var(--moss); margin: 4px 0 10px; min-height: 1.3em; }
+.takip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 290px; margin: 0 auto; }
+.tus { aspect-ratio: 1; padding: 0; border: 0; border-radius: 24px; display: grid; place-items: center; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line); transition: transform .12s, background .12s, box-shadow .12s; }
+.tus svg { width: 62%; height: auto; }
+.tus.yan { transform: scale(1.06); background: var(--sprout-soft); box-shadow: inset 0 0 0 3px var(--gold); }
+/* Fındık yağmuru */
+.yagmur { position: relative; height: 340px; border-radius: 18px; overflow: hidden; background: linear-gradient(var(--sprout-soft), var(--paper)); touch-action: none; -webkit-user-select: none; user-select: none; }
+.yagmur .dal { position: absolute; left: -10%; right: -10%; top: -16px; height: 32px; border-radius: 50%; background: var(--moss); opacity: .28; }
+.tutan { position: absolute; left: 0; bottom: 0; width: 76px; will-change: transform; }
+.tutan svg { display: block; width: 100%; height: auto; transform-origin: 50% 100%; }
+.tutan.ay svg { animation: titre .32s ease; }
+@keyframes titre { 25% { transform: rotate(-9deg); } 75% { transform: rotate(8deg); } }
+.duse { position: absolute; left: 0; top: 0; width: 30px; height: 30px; will-change: transform; pointer-events: none; }
+.duse svg { display: block; width: 100%; height: 100%; }
+.duse .altin-g { filter: sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.18); }
+.duse.tuttu svg { animation: tuttu .3s ease-out forwards; }
+.duse.ay svg { animation: dusAy .3s ease-out forwards; }
+@keyframes tuttu { to { transform: scale(1.8); opacity: 0; } }
+@keyframes dusAy { to { transform: rotate(50deg) scale(.4); opacity: 0; } }
+.oyun-not { margin: 8px 0 0; }
+/* Fındık nerede */
+.kaplar { position: relative; height: 130px; max-width: 360px; margin: 0 auto; }
+.kap { position: absolute; top: 0; width: 33.333%; height: 100%; padding: 0; border: 0; background: none; transition: left var(--hiz, 700ms) ease-in-out; }
+.kap.ust { z-index: 2; animation: kapUst var(--hiz, 700ms) ease-in-out; }
+.kap.alt { animation: kapAlt var(--hiz, 700ms) ease-in-out; }
+@keyframes kapUst { 50% { transform: translateY(-18px) scale(1.04); } }
+@keyframes kapAlt { 50% { transform: translateY(6px) scale(.96); } }
+.kap-findik { position: absolute; left: 50%; bottom: 8px; width: 42px; margin-left: -21px; }
+.kap-findik svg { display: block; width: 100%; height: auto; }
+.kap-ust { position: absolute; left: 50%; bottom: 0; width: 92px; margin-left: -46px; transition: transform .3s ease; }
+.kap-ust svg { display: block; width: 100%; height: auto; }
+.kap.acik .kap-ust { transform: translateY(-52%); }
+.kap.dogru .kap-ust svg { filter: drop-shadow(0 0 6px var(--gold)); }
+.kap.yanlis .kap-ust { transform: translateY(-52%) rotate(-8deg); }
+/* Sincap koşusu */
+.kosu { position: relative; height: 230px; border-radius: 18px; overflow: hidden; background: linear-gradient(var(--sprout-soft), var(--paper)); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.kosu .zemin { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: var(--moss); opacity: .3; }
+.kosan { position: absolute; left: 28px; bottom: 22px; width: 64px; will-change: transform; }
+.kosan svg { display: block; width: 100%; height: auto; transform-origin: 50% 100%; animation: kos .28s ease-in-out infinite alternate; }
+.kosan.havada svg { animation: none; transform: rotate(-10deg); }
+.kosan.yanip { animation: yanip .2s steps(2) infinite; }
+@keyframes kos { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-3px) rotate(2deg); } }
+@keyframes yanip { 50% { opacity: .3; } }
+.engel { position: absolute; left: 0; bottom: 26px; will-change: transform; pointer-events: none; }
+.engel svg { display: block; }
+.can { margin-left: 6px; white-space: nowrap; }
+.can svg { width: 15px; height: 13px; margin-left: 2px; vertical-align: -1px; }
+.hediye-baslik { font: 600 20px/1.2 var(--serif); margin: 22px 0 4px; }
+.sifirla { background: none; border: 0; padding: 4px 0; color: var(--moss); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+/* Saklı fındık */
+.gizli-findik { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; font-style: normal; vertical-align: middle; animation: findikKip 3.4s ease-in-out infinite; }
+.gizli-findik svg { display: block; width: 28px; height: 28px; filter: drop-shadow(0 1px 1.5px rgba(40, 30, 20, .35)); }
+@keyframes findikKip { 0%, 78%, 100% { transform: none; } 84% { transform: rotate(-16deg) scale(1.14); } 90% { transform: rotate(12deg) scale(1.08); } 95% { transform: none; } }
+.gizli-findik.celenk { position: absolute; margin: -18px 0 0 -18px; z-index: 2; }
+.gizli-findik.satir { width: 32px; height: 32px; margin: -8px 0 -8px 6px; }
+.gizli-findik.takvim { position: absolute; top: -3px; right: -3px; z-index: 2; width: 22px; height: 22px; }
+.gizli-findik.takvim svg { width: 19px; height: 19px; }
+.version .gizli-findik { margin: -8px 0 -8px 6px; }
+.gizli-findik.alindi { animation: findikAl .32s ease-in forwards; }
+@keyframes findikAl { to { transform: scale(1.7); opacity: 0; } }
+/* Not içindeki ipucu */
+.ipucu-kart { margin: 18px 0 0; padding: 14px 16px; border-radius: 16px; background: var(--sprout-soft); }
+.ipucu-kart p { margin: 0; }
+.ipucu-kart .ipucu-yer { margin-top: 6px; color: var(--moss); font: italic 400 20px/1.3 var(--serif); }
+.hediyeler { list-style: none; margin: 0; padding: 0; }
+.hediyeler li { display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-top: 1px solid var(--line); font: 400 18px/1.3 var(--serif); }
+.hediyeler li.kilit { color: var(--ink-2); font-style: italic; }
+.hediyeler .rozet { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1.6px var(--line); }
+.hediyeler .rozet svg { width: 16px; height: 16px; }
+.hediyeler li.acik .rozet { background: var(--gold); box-shadow: none; }
+
 /* Bildirim balonu */
 .toast[hidden] { display: none; }
 .toast {
@@ -335,6 +476,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .kaplar .kap { transition: left var(--hiz, 700ms) ease-in-out !important; }
+  .kaplar .kap-ust { transition: transform .3s ease !important; }
 }
 
 </style>
@@ -689,8 +832,17 @@ if (typeof module !== 'undefined') module.exports = {
 
 /* Gizli not metni index.html'in başındaki SINCAP_NOT bloğundan gelir. */
 const GIZLI_NOT = Object.assign({ baslik: 'Senin için', metin: '', imza: '' }, window.SINCAP_NOT || {});
+const HEDIYELER = (Array.isArray(window.SINCAP_HEDIYELER) ? window.SINCAP_HEDIYELER : []).map(m => String(m).trim()).filter(Boolean);
+const OYUN_KEY = 'sincap.oyun';        // oyun durumu, ayrıntısı oyunVeri()'de
+const GORULEN_KEY = 'sincap.gorulen';  // en son açılan notun izi
+const NOT_IZI = (() => {               // not ya da hediyeler değişince sincap yeniden kıpırdar
+  const s = JSON.stringify([GIZLI_NOT, HEDIYELER]);
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return String(h);
+})();
 const PREVIEW = /*PREVIEW*/false;
-const SURUM = '1.0';
+const SURUM = '1.1';
 const STORE = 'sincap.v1';
 const UNDO_MS = 6000;
 
@@ -744,6 +896,30 @@ function wipe() {
   if (!storageOK) return;
   try { localStorage.removeItem(STORE); } catch (e) {}
 }
+/* Not ve liste için ayrı anahtarlar: regl kaydına (STORE) hiç dokunmaz */
+const yanBellek = {};
+function yanOku(k) {
+  if (storageOK) { try { return localStorage.getItem(k); } catch (e) {} }
+  return k in yanBellek ? yanBellek[k] : null;
+}
+function yanYaz(k, v) {
+  yanBellek[k] = v;
+  if (storageOK) { try { localStorage.setItem(k, v); } catch (e) {} }
+}
+/* OYUN_KEY: { hediye: { "hediye yazısı": tarih }, bulundu: fındığın bulunduğu gün,
+               sira: oyun türlerinin rastgele sırası } */
+function oyunVeri() {
+  let o = null;
+  try { o = JSON.parse(yanOku(OYUN_KEY) || 'null'); } catch (e) {}
+  if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
+  const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+  return { hediye: obj(o.hediye), bulundu: isKey(o.bulundu) ? o.bulundu : null,
+           sira: Array.isArray(o.sira) ? o.sira.filter(n => Number.isInteger(n) && n >= 0) : [] };
+}
+const oyunKaydet = v => yanYaz(OYUN_KEY, JSON.stringify(v));
+const kazanilan = () => oyunVeri().hediye;
+const notYeni = () => !!GIZLI_NOT.metin && yanOku(GORULEN_KEY) !== NOT_IZI;
+
 function commit(mutate, message) {
   const before = JSON.stringify(S);
   mutate();
@@ -807,6 +983,7 @@ function render() {
   if (tab === 'bugun') renderHome(A);
   else if (tab === 'takvim') renderCalendar(A);
   else renderSettings();
+  bindFindik();
 }
 
 const VARIANT = { regl: 'regl', folikuler: 'enerjik', dogurgan: 'parilti', ovulasyon: 'parilti', luteal: 'findik', gecikme: 'findik' };
@@ -892,18 +1069,19 @@ function renderHome(A) {
     <section class="hero">
       <div class="wreath${introDone ? '' : ' intro'}">
         ${wreathSVG(A)}
-        <button class="mascot" id="mascot" type="button" aria-label="Sincap">${mascotSVG(VARIANT[A.phase])}</button>
+        <button class="mascot${notYeni() || oyunHazir() ? ' psst' : ''}" id="mascot" type="button" aria-label="Sincap">${mascotSVG(VARIANT[A.phase])}</button>
+        ${findikBurada('celenk') ? celenkFindik(A) : ''}
       </div>
       <h1 class="headline">${head}</h1>
       <p class="phase">${line}</p>
     </section>
-    <dl class="rows">${rows.map(r => `<div class="row"><dt>${r[0]}</dt><dd><span class="val">${r[1]}</span><span class="sub">${r[2]}</span></dd></div>`).join('')}</dl>
+    <dl class="rows">${rows.map((r, i) => i === 0 && findikBurada('satir') ? [r[0] + findikBtn('satir'), r[1], r[2]] : r).map(r => `<div class="row"><dt>${r[0]}</dt><dd><span class="val">${r[1]}</span><span class="sub">${r[2]}</span></dd></div>`).join('')}</dl>
     <div class="cta">${action}</div>`;
   introDone = true;
 
   const m = $('#mascot');
   m.onclick = () => {
-    m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop');
+    m.classList.remove('hop', 'psst'); void m.offsetWidth; m.classList.add('hop');
     if (GIZLI_NOT.metin) setTimeout(showNote, 420);
   };
   if ($('#act-start')) $('#act-start').onclick = startFlow;
@@ -923,12 +1101,551 @@ function sampleState() {
 }
 
 function showNote() {
+  yanYaz(GORULEN_KEY, NOT_IZI);
+  const actions = [];
+  let ek = '';
+  if (HEDIYELER.length) {
+    const k = kazanilan(), n = HEDIYELER.length;
+    const done = HEDIYELER.filter(h => isKey(k[h])).length;
+    if (siradaki() < 0) actions.push({ label: `Hediyelerim · ${n}/${n}`, kind: 'moss', fn: showGame });
+    else if (oyunAcik()) actions.push({ label: done ? `Bugünün oyunu · ${done}/${n} hediye` : 'Sana bir oyun hazırladım', kind: 'moss', fn: showGame });
+    else if (findikVar()) {
+      ek = `<div class="ipucu-kart"><p><b>Bugün bir yere fındık sakladım.</b> Bulup dokununca oyunun açılacak.</p><p class="ipucu-yer">İpucu: ${findikYeri().ipucu}</p></div>`;
+      if (done) actions.push({ label: `Hediyelerim · ${done}/${n}`, kind: 'line', fn: showGame });
+    } else actions.push({ label: `Hediyelerim · ${done}/${n}`, kind: 'line', fn: showGame });
+  }
+  actions.push({ label: 'Kapat', kind: 'ghost' });
   openSheet({
     title: esc(GIZLI_NOT.baslik),
-    body: `<p class="note">${esc(GIZLI_NOT.metin).replace(/\n/g, '<br>')}</p>${GIZLI_NOT.imza ? `<p class="sign">${esc(GIZLI_NOT.imza)}</p>` : ''}`,
-    actions: [{ label: 'Kapat', kind: 'ghost' }],
+    body: `<p class="note">${esc(GIZLI_NOT.metin).replace(/\n/g, '<br>')}</p>${GIZLI_NOT.imza ? `<p class="sign">${esc(GIZLI_NOT.imza)}</p>` : ''}${ek}`,
+    actions,
     cls: 'note-sheet'
   });
+}
+
+/* ---------- Sincabın oyunları ----------
+   Her hediye için bir oyun, türü rastgele (OYUNLAR listesinden).
+   Oyun, ekranlardan birine saklanan fındığa dokununca açılır.
+   Kazandıktan FINDIK_ARA gün sonra yeni fındık saklanır; bir takvim ayında
+   en fazla AYLIK_EN_FAZLA hediye. Bulunmayan fındık kaybolmaz, bekler.
+   Açılan hediyeler OYUN_KEY'de durur. */
+const GUNLUK = !PREVIEW;   // önizlemede günlük sınır yok
+const TIK = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" style="fill:none;stroke:var(--moss-ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const KILIT = `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.6" style="fill:var(--ink-2)"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" style="fill:none;stroke:var(--ink-2)" stroke-width="1.6"/></svg>`;
+const KART_ARKA = `<svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(20 20) rotate(28) scale(.62)" opacity=".4"><path d="M0 -17 C10 -8 10 8 0 17 C-10 8 -10 -8 0 -17Z" style="fill:var(--moss-ink)"/></g></svg>`;
+const YAPRAK_D = 'M0 -17 C10 -8 10 8 0 17 C-10 8 -10 -8 0 -17Z';
+const IKON = {
+  sincap: { ad: 'Sincap', svg: () => mascotSVG('sakin', 'Sincap') },
+  findik: { ad: 'Fındık', svg: () => `<svg viewBox="0 0 40 40" role="img" aria-label="Fındık">${nutShape(20, 21, 1.15)}</svg>` },
+  kizilcik: { ad: 'Kızılcık', svg: () => `<svg viewBox="0 0 40 40" role="img" aria-label="Kızılcık">
+    <path d="M20 9 C20 14 17 17 13.5 20 M20 9 C21 15 24 18 27 21" fill="none" stroke="${M.mossDark}" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M20 9 C24 5 30 6 32 9 C27 11.5 23 11 20 9Z" fill="${M.sprout}"/>
+    <circle cx="13" cy="25" r="7" fill="${M.berry}"/><circle cx="27" cy="26" r="7" fill="${M.berry}"/><circle cx="20" cy="31" r="6.5" fill="${M.berryDark}"/>
+    <circle cx="10.8" cy="22.6" r="1.8" fill="#fff" opacity=".5"/><circle cx="24.8" cy="23.6" r="1.8" fill="#fff" opacity=".5"/></svg>` },
+  yaprak: { ad: 'Yaprak', svg: () => `<svg viewBox="0 0 40 40" role="img" aria-label="Yaprak"><g transform="translate(20 19) rotate(28)">
+    <path d="${YAPRAK_D}" fill="${M.sprout}"/><path d="M0 -14 L0 21" stroke="${M.sproutDark}" stroke-width="1.8" stroke-linecap="round"/></g></svg>` },
+  yildiz: { ad: 'Yıldız', svg: () => `<svg viewBox="0 0 40 40" role="img" aria-label="Yıldız">${star(19, 21, 15, M.gold)}${star(33, 7, 4.5, M.gold)}</svg>` },
+  kalp: { ad: 'Kalp', svg: () => `<svg viewBox="0 0 40 40" role="img" aria-label="Kalp"><g transform="translate(20 21) scale(2.1) translate(-112 -140.5)">
+    <path d="M112 147 C104 141 104 134.5 108.2 134.5 C110.2 134.5 111.4 135.7 112 137 C112.6 135.7 113.8 134.5 115.8 134.5 C120 134.5 120 141 112 147Z" fill="${M.berry}"/></g></svg>` }
+};
+
+let G = null;
+const siradaki = () => { const k = kazanilan(); return HEDIYELER.findIndex(h => !isKey(k[h])); };
+const bugun = () => fromIdx(todayIdx());
+const FINDIK_ARA = 10;       // bir hediyeden sonra yeni fındığa kadar gün
+const AYLIK_EN_FAZLA = 3;    // bir takvim ayında en fazla hediye
+/* Sıradaki fındığın saklanacağı gün (gün sırası olarak). İlk fındık hemen. */
+function siradakiFindikGunu(v) {
+  const gunler = Object.values(v.hediye).filter(isKey).map(toIdx);
+  if (!gunler.length) return -Infinity;
+  let g = Math.max(...gunler) + FINDIK_ARA;
+  for (let i = 0; i < 3; i++) {
+    const p = partsOf(g);
+    const buAy = gunler.filter(d => { const q = partsOf(d); return q.y === p.y && q.m === p.m; }).length;
+    if (buAy < AYLIK_EN_FAZLA) break;
+    g = idxOf(p.m === 11 ? p.y + 1 : p.y, (p.m + 1) % 12, 1);   // ay doldu: sonraki ayın 1'i
+  }
+  return g;
+}
+const findikZamani = v => !GUNLUK || todayIdx() >= siradakiFindikGunu(v);
+const findikVar = () => { const v = oyunVeri(); return siradaki() >= 0 && findikZamani(v); };   // bulunsa da oyun kazanılana kadar yerinde durur
+const oyunAcik = () => { const v = oyunVeri(); return siradaki() >= 0 && findikZamani(v) && v.bulundu === bugun(); };
+const sonrakiFindikYazi = () => `Sıradaki fındığı ${fmtDate(siradakiFindikGunu(oyunVeri()), { today: todayIdx() })} günü saklayacağım.`;
+const oyunHazir = () => findikVar() || oyunAcik();
+
+/* Saklı fındık: her gün (ve her oyunda) başka bir yerde */
+const FINDIK_YERLER = [
+  { yer: 'celenk', ipucu: 'Bugün ekranında, çelenkte bir yerde.' },
+  { yer: 'satir', ipucu: 'Bugün ekranında, sincabın altındaki satırlarda.' },
+  { yer: 'takvim', ipucu: 'Takvimde, bu ayın günlerinden birinde.' },
+  { yer: 'ayarlar', ipucu: 'Ayarlar’ın en altında.' }
+];
+const findikKarma = () => (Math.imul(todayIdx() + 7 * Math.max(0, siradaki()), 2654435761) >>> 0);
+const findikYeri = () => FINDIK_YERLER[(findikKarma() >>> 3) % FINDIK_YERLER.length];
+const findikBurada = yer => findikVar() && findikYeri().yer === yer;
+const FINDIK_SVG = () => `<svg viewBox="0 0 40 40" aria-hidden="true">${nutShape(20, 21, 1.15)}</svg>`;
+const findikBtn = (cls, stil = '') => `<button type="button" class="gizli-findik ${cls}"${stil ? ` style="${stil}"` : ''} aria-label="Saklı fındık">${FINDIK_SVG()}</button>`;
+function celenkFindik(A) {
+  const L = A.last;
+  const total = Math.min(60, Math.max(A.avgCycle, T - L.s + 1));
+  const bugunAci = -90 + 360 / total * Math.min(total - 1, T - L.s);
+  const aci = (bugunAci + 90 + (findikKarma() % 180)) * Math.PI / 180;   // bugünün yaprağından en az 90° uzakta
+  const x = 50 + 44.7 * Math.cos(aci), y = 50 + 44.7 * Math.sin(aci);
+  return findikBtn('celenk', `left:${x.toFixed(1)}%;top:${y.toFixed(1)}%`);
+}
+function findikBulundu(el) {
+  const v = oyunVeri();
+  v.bulundu = bugun();
+  oyunKaydet(v);
+  if (el) el.classList.add('alindi');
+  setTimeout(() => { render(); showGame(); }, 330);
+}
+function bindFindik() {
+  document.querySelectorAll('#view button.gizli-findik').forEach(b => { b.onclick = e => { e.stopPropagation(); findikBulundu(b); }; });
+}
+const karistir = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rnd = n => Math.floor(Math.random() * n);
+const skor = h => { const s = $('#skor'); if (s) s.innerHTML = h; };
+/* Oyunun zamanlayıcıları: oyun bitince ya da sayfa kapanınca hepsi durur */
+function zm(g, fn, ms) {
+  const id = setTimeout(() => { if (g === G && !g.son && $('#oyun')) fn(); }, ms);
+  g.zaman.push(id);
+}
+function oyunDurdur() { if (G) { G.zaman.forEach(clearTimeout); G.zaman = []; } }
+function bitir(g, ok) {
+  if (g !== G || g.son) return;
+  g.son = true;
+  oyunDurdur();
+  setTimeout(() => { if (g === G && $('#oyun')) (ok ? oyunKazandi : oyunKaybetti)(g); }, ok ? 900 : 700);
+}
+
+/* 1) Kartlar: eşini bul, en fazla 20 hamle */
+function oyunKartlar(alan, g) {
+  const sinir = 20;
+  const turler = karistir(Object.keys(IKON)).slice(0, 6);
+  const deck = karistir([...turler, ...turler]);
+  let acik = [], bulunan = 0, hamle = 0, kilit = false;
+  const yaz = () => skor(`Hamle <b>${hamle}/${sinir}</b>`);
+  yaz();
+  alan.innerHTML = `<div class="tahta" style="--k:4">${deck.map((t, i) => `<button type="button" class="kart" data-k="${i}" aria-label="Kapalı kart"><span class="ic" aria-hidden="true"><span class="yuz arka">${KART_ARKA}</span><span class="yuz on">${IKON[t].svg()}</span></span></button>`).join('')}</div>`;
+  const kart = i => alan.querySelector(`[data-k="${i}"]`);
+  alan.querySelectorAll('.kart').forEach(b => {
+    b.onclick = () => {
+      if (g.son || kilit || b.classList.contains('acik')) return;
+      const i = +b.dataset.k;
+      b.classList.add('acik'); b.setAttribute('aria-label', IKON[deck[i]].ad);
+      acik.push(i);
+      if (acik.length < 2) return;
+      const [a, c] = acik;
+      acik = []; hamle++; yaz();
+      if (deck[a] === deck[c]) {
+        kart(a).classList.add('bulundu'); kart(c).classList.add('bulundu');
+        bulunan += 2;
+        if (bulunan === deck.length) bitir(g, true);
+        else if (hamle >= sinir) bitir(g, false);
+      } else {
+        kilit = true;
+        zm(g, () => {
+          [a, c].forEach(k => { kart(k).classList.remove('acik'); kart(k).setAttribute('aria-label', 'Kapalı kart'); });
+          kilit = false;
+          if (hamle >= sinir) bitir(g, false);
+        }, 850);
+      }
+    };
+  });
+}
+
+/* 2) Yakala: yuvadan çıkan sincaplara dokun, 30 saniyede 15 tane */
+function oyunYakala(alan, g) {
+  const hedef = 15;
+  let puan = 0, kalan = 30, aktif = -1, basladi = false;
+  const yaz = () => skor(`<b>${puan}/${hedef}</b> · ${kalan} sn`);
+  yaz();
+  alan.innerHTML = `<div class="yuvalar">${Array.from({ length: 9 }, (_, i) => `<button type="button" class="yuva" data-y="${i}" aria-label="Yuva"><span class="delik"></span><span class="cikan">${mascotSVG('enerjik', 'Sincap')}</span></button>`).join('')}</div>
+    <button type="button" class="btn moss oyun-basla" id="oyun-basla">Başla</button>`;
+  const yuvalar = [...alan.querySelectorAll('.yuva')];
+  function cik() {
+    let i;
+    do { i = rnd(9); } while (i === aktif);
+    aktif = i;
+    const y = yuvalar[i];
+    y.classList.remove('vuruldu'); y.classList.add('up');
+    const sure = Math.max(560, 950 - puan * 26);
+    zm(g, () => { y.classList.remove('up'); if (aktif === i) aktif = -1; zm(g, cik, 240 + rnd(200)); }, sure);
+  }
+  function saniye() {
+    kalan--; yaz();
+    if (kalan <= 0) bitir(g, false); else zm(g, saniye, 1000);
+  }
+  yuvalar.forEach((y, i) => {
+    y.onpointerdown = e => {
+      e.preventDefault();
+      if (!basladi || g.son || i !== aktif || !y.classList.contains('up')) return;
+      aktif = -1; puan++; yaz();
+      y.classList.add('vuruldu'); y.classList.remove('up');
+      if (puan >= hedef) bitir(g, true);
+    };
+  });
+  $('#oyun-basla').onclick = () => {
+    if (basladi) return;
+    basladi = true;
+    $('#oyun-basla').remove();
+    zm(g, cik, 500); zm(g, saniye, 1000);
+  };
+}
+
+/* 3) Takip: sincabın gösterdiği sırayı tekrarla, 6'lık sıraya kadar */
+function oyunTakip(alan, g) {
+  const tuslar = ['findik', 'kizilcik', 'yaprak', 'yildiz'];
+  const hedef = 6;
+  let sira = [], adim = 0, dinle = false;
+  skor(`Sıra <b>0/${hedef}</b>`);
+  alan.innerHTML = `<p class="takip-durum" id="takip-durum">Hazır olunca başla.</p>
+    <div class="takip">${tuslar.map((t, i) => `<button type="button" class="tus" data-t="${i}" aria-label="${IKON[t].ad}">${IKON[t].svg()}</button>`).join('')}</div>
+    <button type="button" class="btn moss oyun-basla" id="oyun-basla">Başla</button>`;
+  const durum = t => { const d = $('#takip-durum'); if (d) d.textContent = t; };
+  const yak = (i, ms) => {
+    const b = alan.querySelector(`[data-t="${i}"]`);
+    b.classList.add('yan');
+    zm(g, () => b.classList.remove('yan'), ms);
+  };
+  function tur() {
+    dinle = false; adim = 0;
+    while (sira.length < 2) sira.push(rnd(4));
+    sira.push(rnd(4));
+    skor(`Sıra <b>${sira.length}/${hedef}</b>`);
+    durum('İzle…');
+    sira.forEach((t, k) => zm(g, () => yak(t, 420), 600 + k * 650));
+    zm(g, () => { dinle = true; durum('Sıra sende'); }, 600 + sira.length * 650);
+  }
+  alan.querySelectorAll('.tus').forEach(b => {
+    b.onclick = () => {
+      if (!dinle || g.son) return;
+      const t = +b.dataset.t;
+      b.classList.add('yan'); setTimeout(() => b.classList.remove('yan'), 200);
+      if (t !== sira[adim]) { dinle = false; durum('Olmadı!'); bitir(g, false); return; }
+      adim++;
+      if (adim < sira.length) return;
+      dinle = false;
+      if (sira.length >= hedef) { durum('Tamamdır!'); bitir(g, true); }
+      else { durum('Güzel!'); zm(g, tur, 900); }
+    };
+  });
+  $('#oyun-basla').onclick = () => { $('#oyun-basla').remove(); tur(); };
+}
+
+/* 4) Fındık yağmuru: düşenleri sincapla tut, 30 saniyede 20 puan */
+const DUSEN_SVG = {
+  findik: () => `<svg viewBox="0 0 40 40" aria-hidden="true">${nutShape(20, 21, 1.15)}</svg>`,
+  altin: () => `<svg viewBox="0 0 40 40" aria-hidden="true"><g class="altin-g">${nutShape(20, 21, 1.15)}</g>${star(33, 7, 5.5, M.gold)}</svg>`,
+  kozalak: () => `<svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(20 22)">
+    <path d="M0 -16 C8 -14 11 -4 10 4 C9 12 4 17 0 17 C-4 17 -9 12 -10 4 C-11 -4 -8 -14 0 -16Z" fill="#7A4E2A"/>
+    <g fill="none" stroke="#B07D50" stroke-width="1.7" stroke-linecap="round"><path d="M-4 -11 Q0 -8 4 -11"/><path d="M-8.5 -4 Q0 0 8.5 -4"/><path d="M-9.5 3 Q0 7 9.5 3"/><path d="M-7.5 10 Q0 14 7.5 10"/></g>
+    <path d="M0 -16 L0 -20" stroke="#5E3B1F" stroke-width="2.2" stroke-linecap="round"/></g></svg>`
+};
+function oyunYagmur(alan, g) {
+  const hedef = 20, TW = 76;
+  const TURLER = [{ t: 'findik', p: 1, o: 68 }, { t: 'altin', p: 3, o: 10 }, { t: 'kozalak', p: -3, o: 22 }];
+  let puan = 0, kalan = 30, basladi = false, x = 0.5, son = 0, birikim = 0;
+  const dusenler = [];
+  const yaz = () => skor(`<b>${puan}/${hedef}</b> · ${kalan} sn`);
+  yaz();
+  alan.innerHTML = `<div class="yagmur" id="yagmur"><div class="dal"></div><div class="tutan" id="tutan">${mascotSVG('enerjik', 'Sincap')}</div></div>
+    <p class="hint oyun-not">Parmağını sağa sola kaydır. Altın fındık 3 puan, kozalak eksi 3.</p>
+    <button type="button" class="btn moss oyun-basla" id="oyun-basla">Başla</button>`;
+  const kutu = $('#yagmur'), tutan = $('#tutan');
+  const koy = () => { tutan.style.transform = `translateX(${(x * (kutu.clientWidth - TW)).toFixed(1)}px)`; };
+  koy();
+  const hareket = e => {
+    if (!basladi || g.son) return;
+    const r = kutu.getBoundingClientRect();
+    x = Math.min(1, Math.max(0, (e.clientX - r.left - TW / 2) / (r.width - TW)));
+    koy();
+  };
+  kutu.addEventListener('pointerdown', e => { try { kutu.setPointerCapture(e.pointerId); } catch (_) {} hareket(e); });
+  kutu.addEventListener('pointermove', hareket);
+  function yeni() {
+    let r = Math.random() * 100, tur = TURLER[0];
+    for (const t of TURLER) { if (r < t.o) { tur = t; break; } r -= t.o; }
+    const el = document.createElement('div');
+    el.className = 'duse ' + tur.t;
+    el.innerHTML = DUSEN_SVG[tur.t]();
+    kutu.appendChild(el);
+    dusenler.push({ el, tur, x: 16 + Math.random() * (kutu.clientWidth - 32), y: -34, v: 125 + (30 - kalan) * 4 + Math.random() * 45 });
+  }
+  function kare(t) {
+    if (g !== G || g.son || !document.body.contains(kutu)) return;
+    const dt = son ? Math.min(0.05, (t - son) / 1000) : 0;
+    son = t; birikim += dt;
+    if (birikim >= Math.max(0.42, 0.72 - (30 - kalan) * 0.01)) { birikim = 0; yeni(); }
+    const h = kutu.clientHeight, tx = x * (kutu.clientWidth - TW) + TW / 2;
+    for (let i = dusenler.length - 1; i >= 0; i--) {
+      const d = dusenler[i];
+      d.y += d.v * dt;
+      const alt = d.y + 30;
+      if (alt > h - 66 && alt < h - 24 && Math.abs(d.x - tx) < 40) {
+        dusenler.splice(i, 1);
+        puan = Math.max(0, puan + d.tur.p); yaz();
+        d.el.classList.add(d.tur.p > 0 ? 'tuttu' : 'ay');
+        setTimeout(() => d.el.remove(), 320);
+        if (d.tur.p < 0) { tutan.classList.remove('ay'); void tutan.offsetWidth; tutan.classList.add('ay'); }
+        if (puan >= hedef) { bitir(g, true); return; }
+        continue;
+      }
+      if (d.y > h + 10) { d.el.remove(); dusenler.splice(i, 1); continue; }
+      d.el.style.transform = `translate(${(d.x - 15).toFixed(1)}px, ${d.y.toFixed(1)}px)`;
+    }
+    requestAnimationFrame(kare);
+  }
+  function saniye() { kalan--; yaz(); if (kalan <= 0) bitir(g, false); else zm(g, saniye, 1000); }
+  $('#oyun-basla').onclick = () => {
+    if (basladi) return;
+    basladi = true;
+    $('#oyun-basla').remove();
+    zm(g, saniye, 1000);
+    requestAnimationFrame(kare);
+  };
+}
+
+/* 5) Fındık nerede: şapkalar karışır, fındığın yerini bil. 3 doğru, 2 hata hakkı */
+const SAPKA_SVG = `<svg viewBox="0 0 100 78" aria-hidden="true">
+  <path d="M10 68 C10 30 28 10 50 10 C72 10 90 30 90 68 Z" fill="#8B5A2B"/>
+  <g fill="none" stroke="#A8743F" stroke-width="3" stroke-linecap="round"><path d="M22 40 Q50 30 78 40"/><path d="M15 55 Q50 44 85 55"/><path d="M33 24 Q50 19 67 24"/></g>
+  <rect x="4" y="62" width="92" height="12" rx="6" fill="#6E4520"/>
+  <path d="M50 10 C50 5 53 2 57 1" stroke="#5E3B1F" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+function oyunBardak(alan, g) {
+  const hedef = 3;
+  let dogru = 0, hak = 2, kilit = true, icinde = 0;
+  const yer = [0, 1, 2];                       // yer[şapka] = sıra
+  const yaz = () => skor(`<b>${dogru}/${hedef}</b> · ${hak} hata hakkı`);
+  yaz();
+  alan.innerHTML = `<p class="takip-durum" id="bul-durum">Hazır olunca başla.</p>
+    <div class="kaplar" id="kaplar">${[0, 1, 2].map(i => `<button type="button" class="kap" data-c="${i}" aria-label="${i + 1}. şapka"><span class="kap-findik">${FINDIK_SVG()}</span><span class="kap-ust">${SAPKA_SVG}</span></button>`).join('')}</div>
+    <button type="button" class="btn moss oyun-basla" id="oyun-basla">Başla</button>`;
+  const kutu = $('#kaplar'), kaplar = [...kutu.querySelectorAll('.kap')];
+  const durum = t => { const d = $('#bul-durum'); if (d) d.textContent = t; };
+  const diz = () => kaplar.forEach((k, id) => { k.style.left = `${yer[id] * 33.333}%`; });
+  diz();
+  function turBasla() {
+    kilit = true;
+    icinde = rnd(3);
+    kaplar.forEach((k, id) => { k.classList.remove('acik', 'dogru', 'yanlis'); k.querySelector('.kap-findik').hidden = id !== icinde; });
+    durum('Fındığın yerini izle.');
+    zm(g, () => kaplar[icinde].classList.add('acik'), 250);
+    // zorluk doğru bildikçe artar (hata yapınca artmaz): hamle sayısı ve hamle süresi
+    const sv = [{ adet: 4, ms: 620 }, { adet: 5, ms: 520 }, { adet: 7, ms: 430 }][Math.min(dogru, 2)];
+    zm(g, () => { kaplar[icinde].classList.remove('acik'); zm(g, () => karistirAnim(sv.adet, sv.ms, dogru >= 1), 600); }, 1700);
+  }
+  function karistirAnim(adet, ms, uzak) {
+    kutu.style.setProperty('--hiz', ms + 'ms');
+    durum('Karışıyor…');
+    let i = 0;
+    const adim = () => {
+      kaplar.forEach(k => k.classList.remove('ust', 'alt'));
+      if (i++ >= adet) { kilit = false; durum('Fındık hangisinde?'); return; }
+      let a, b;
+      if (uzak) { a = rnd(3); b = rnd(2); if (b >= a) b++; }   // 2. turdan sonra uçtakiler de yer değiştirir
+      else { a = rnd(2); b = a + 1; }                         // ilk turda sadece yan yana olanlar
+      const ka = yer.indexOf(a), kb = yer.indexOf(b);
+      yer[ka] = b; yer[kb] = a;
+      void kutu.offsetWidth;
+      kaplar[ka].classList.add('ust'); kaplar[kb].classList.add('alt');
+      diz();
+      zm(g, adim, ms + 150);                                   // hamleler arasında kısa duraklama
+    };
+    adim();
+  }
+  kaplar.forEach((k, id) => {
+    k.onclick = () => {
+      if (kilit || g.son) return;
+      kilit = true;
+      const bildi = id === icinde;
+      k.classList.add('acik', bildi ? 'dogru' : 'yanlis');
+      if (!bildi) kaplar[icinde].classList.add('acik');
+      if (bildi) dogru++; else hak--;
+      yaz();
+      durum(bildi ? 'Buldun!' : 'Orada değildi.');
+      if (dogru >= hedef) bitir(g, true);
+      else if (hak < 0) bitir(g, false);
+      else zm(g, turBasla, 1400);
+    };
+  });
+  $('#oyun-basla').onclick = () => { $('#oyun-basla').remove(); turBasla(); };
+}
+
+/* 6) Sincap koşusu: dokun, zıpla; 15 engeli geç, 3 can */
+const ENGEL = [
+  { w: 30, h: 22, svg: `<svg viewBox="0 0 30 22" width="30" height="22" aria-hidden="true"><path d="M2 22 C1 12 7 4 15 3 C24 2 29 12 28 22Z" fill="#9A9486"/><path d="M8 9 C11 6 15 5 18 6" stroke="#BDB7A9" stroke-width="2" fill="none" stroke-linecap="round"/></svg>` },
+  { w: 28, h: 30, svg: () => `<svg viewBox="0 0 28 30" width="28" height="30" aria-hidden="true"><rect x="10" y="14" width="8" height="16" rx="3" fill="#F1E6CF"/><path d="M1 17 C1 6 8 1 14 1 C20 1 27 6 27 17Z" fill="${M.berry}"/><circle cx="8.5" cy="9.5" r="2.2" fill="#fff"/><circle cx="16" cy="6" r="1.8" fill="#fff"/><circle cx="21" cy="11.5" r="2" fill="#fff"/></svg>` },
+  { w: 38, h: 26, svg: () => `<svg viewBox="0 0 38 26" width="38" height="26" aria-hidden="true"><rect x="1" y="5" width="36" height="21" rx="4" fill="#8B5A2B"/><ellipse cx="33" cy="15.5" rx="4" ry="10.5" fill="#C79A6B"/><ellipse cx="33" cy="15.5" rx="1.6" ry="5" fill="#A9784A"/><path d="M8 5 C9 2 12 1 14 3" stroke="${M.sprout}" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>` }
+];
+const KALP_MINI = () => `<svg viewBox="0 0 16 14" aria-hidden="true"><path d="M8 13 C1 8 0 5 0 3.6 C0 1.6 1.6 0 3.6 0 C5.4 0 6.8 1.1 8 2.6 C9.2 1.1 10.6 0 12.4 0 C14.4 0 16 1.6 16 3.6 C16 5 15 8 8 13Z" fill="${M.berry}"/></svg>`;
+function oyunKosu(alan, g) {
+  const hedef = 15, SX = 28, SW = 64;
+  let gecilen = 0, can = 3, basladi = false, y = 0, vy = 0, son = 0, hiz = 190, sayac = 1.1, dokunmaz = 0;
+  const engeller = [];
+  const yaz = () => skor(`<b>${gecilen}/${hedef}</b> <span class="can">${KALP_MINI().repeat(can)}</span>`);
+  yaz();
+  alan.innerHTML = `<div class="kosu" id="kosu"><div class="zemin"></div><div class="kosan" id="kosan">${mascotSVG('enerjik', 'Sincap')}</div></div>
+    <p class="hint oyun-not">Zıplamak için alana dokun.</p>
+    <button type="button" class="btn moss oyun-basla" id="oyun-basla">Başla</button>`;
+  const kutu = $('#kosu'), kosan = $('#kosan');
+  kutu.addEventListener('pointerdown', e => { e.preventDefault(); if (basladi && !g.son && y <= 0.5) vy = 560; });
+  function yeniEngel() {
+    const e = ENGEL[rnd(ENGEL.length)];
+    const el = document.createElement('div');
+    el.className = 'engel';
+    el.innerHTML = typeof e.svg === 'function' ? e.svg() : e.svg;
+    kutu.appendChild(el);
+    engeller.push({ el, x: kutu.clientWidth + 10, w: e.w, h: e.h, gecti: false, carpti: false });
+  }
+  function kare(t) {
+    if (g !== G || g.son || !document.body.contains(kutu)) return;
+    const dt = son ? Math.min(0.05, (t - son) / 1000) : 0;
+    son = t;
+    vy -= 1500 * dt; y += vy * dt;
+    if (y <= 0) { y = 0; vy = 0; }
+    hiz = Math.min(320, hiz + 5 * dt);
+    sayac -= dt;
+    if (sayac <= 0) { yeniEngel(); sayac = 0.95 + Math.random() * 0.9; }
+    dokunmaz = Math.max(0, dokunmaz - dt);
+    kosan.style.transform = `translateY(${(-y).toFixed(1)}px)`;
+    kosan.classList.toggle('havada', y > 0);
+    kosan.classList.toggle('yanip', dokunmaz > 0);
+    for (let i = engeller.length - 1; i >= 0; i--) {
+      const e = engeller[i];
+      e.x -= hiz * dt;
+      e.el.style.transform = `translateX(${e.x.toFixed(1)}px)`;
+      const ustuste = e.x < SX + SW - 16 && e.x + e.w > SX + 16;
+      if (ustuste && y < e.h - 5 && !dokunmaz && !e.carpti) {
+        e.carpti = true; can--; dokunmaz = 1; yaz();
+        if (can <= 0) { bitir(g, false); return; }
+      }
+      if (!e.gecti && e.x + e.w < SX + 16) {
+        e.gecti = true;
+        if (!e.carpti) { gecilen++; yaz(); if (gecilen >= hedef) { bitir(g, true); return; } }
+      }
+      if (e.x < -60) { e.el.remove(); engeller.splice(i, 1); }
+    }
+    requestAnimationFrame(kare);
+  }
+  $('#oyun-basla').onclick = () => {
+    if (basladi) return;
+    basladi = true;
+    $('#oyun-basla').remove();
+    requestAnimationFrame(kare);
+  };
+}
+
+const OYUNLAR = [
+  { kisa: 'Kartlar', ad: 'Eşini bul', bilgi: 'Kartları çevir, eşlerini bul. En fazla 20 hamle.', basla: oyunKartlar },
+  { kisa: 'Yakala', ad: 'Sincabı yakala', bilgi: 'Yuvadan çıkan sincaplara dokun. 30 saniyede 15 tane yakala.', basla: oyunYakala },
+  { kisa: 'Takip', ad: 'Sincabı takip et', bilgi: 'Sincap bir sıra gösterecek, aynısını tekrarla. 6’lı sırayı tamamla.', basla: oyunTakip },
+  { kisa: 'Yağmur', ad: 'Fındık yağmuru', bilgi: 'Düşen fındıkları sincapla tut. 30 saniyede 20 puan topla.', basla: oyunYagmur },
+  { kisa: 'Nerede', ad: 'Fındık nerede?', bilgi: 'Fındık şapkalardan birinin altında. Karışırken izle, 3 kez doğru bil. 2 hata hakkın var.', basla: oyunBardak },
+  { kisa: 'Koşu', ad: 'Sincap koşusu', bilgi: 'Engellerin üstünden zıpla. 15 engeli geç, 3 canın var.', basla: oyunKosu }
+];
+
+/* Önizlemede oyunlar elle de seçilebilir (ödülsüz) */
+const secici = () => PREVIEW
+  ? `<div class="secici" role="group" aria-label="Oyun seç">${OYUNLAR.map((o, i) => `<button type="button" data-o="${i}"${G && G.secim === i ? ' aria-current="true"' : ''}>${o.kisa}</button>`).join('')}</div><p class="hint secici-not">Önizleme: günlük sınır kapalı. Buradan istediğin oyunu ödülsüz deneyebilirsin. <button type="button" class="sifirla" id="oyun-sifirla">Baştan başla</button></p>`
+  : '';
+function bindSecici(el) {
+  el.querySelectorAll('.secici [data-o]').forEach(b => { b.onclick = () => oyunAc(+b.dataset.o); });
+  const z = el.querySelector('#oyun-sifirla');
+  if (z) z.onclick = () => { yanYaz(OYUN_KEY, '{}'); G = null; render(); closeSheet(); toast('Oyunlar baştan başladı. Fındığı ara.'); };
+}
+
+/* Her hediyenin oyunu rastgele; sıra bir kez karılır ve saklanır, böylece
+   kaybedip tekrar denediğinde aynı oyun gelir. Aynı oyun üst üste gelmez. */
+function oyunTuru(hi) {
+  const v = oyunVeri(), n = OYUNLAR.length;
+  while (v.sira.length <= hi) {
+    const tur = karistir([...Array(n).keys()]);
+    if (v.sira.length && tur[0] === v.sira[v.sira.length - 1]) tur.push(tur.shift());
+    v.sira.push(...tur);
+  }
+  oyunKaydet(v);
+  return v.sira[hi] % n;
+}
+function showGame() {
+  openSheet({ title: 'Sincabın oyunu', body: '<div id="oyun"></div>', actions: [{ label: 'Kapat', kind: 'ghost' }], cls: 'oyun-sheet' });
+  oyunAc();
+}
+function oyunAc(secim) {
+  oyunDurdur();
+  const el = $('#oyun');
+  if (!el) return;
+  const hi = siradaki();
+  if (secim == null && hi >= 0 && !oyunAcik()) { G = null; kilitEkrani(el); return; }
+  const odullu = secim == null && hi >= 0;
+  const oi = secim != null ? secim : hi >= 0 ? oyunTuru(hi) : rnd(OYUNLAR.length);
+  const O = OYUNLAR[oi];
+  G = { odullu, hi, oi, secim, son: false, zaman: [] };
+  el.innerHTML = `${secici()}
+    <h3 class="oyun-ad">${O.ad}</h3>
+    <p class="sheet-info">${O.bilgi}${odullu ? ' Bitirince bir hediye açılacak.' : ''}</p>
+    <div class="oyun-bilgi"><span>${odullu ? `Oyun ${hi + 1}/${HEDIYELER.length}` : 'Eğlencesine'}</span><span id="skor"></span></div>
+    <div id="alan"></div>
+    ${hediyeListesi()}`;
+  bindSecici(el);
+  O.basla($('#alan'), G);
+}
+function kilitEkrani(el) {
+  el.innerHTML = `${secici()}<div class="odul">
+      <div class="odul-sincap">${mascotSVG('findik', 'Sincap')}</div>
+      ${findikVar()
+        ? `<p class="tebrik">Önce fındığı bul.</p><p class="ipucu">İpucu: ${findikYeri().ipucu}</p>`
+        : `<p class="tebrik">Şimdilik saklı fındık yok.</p><p class="ipucu">${sonrakiFindikYazi()}</p>`}
+    </div>${hediyeListesi()}`;
+  bindSecici(el);
+}
+function oyunKazandi(g) {
+  const el = $('#oyun');
+  if (!el) return;
+  if (g.odullu) {
+    const v = oyunVeri();
+    v.hediye[HEDIYELER[g.hi]] = bugun();
+    v.bulundu = null;
+    oyunKaydet(v);
+    render();
+  }
+  const sonraki = siradaki();
+  let alt;
+  if (!g.odullu) alt = `<button type="button" class="btn moss" id="oyun-devam">Bir daha oyna</button>`;
+  else if (sonraki < 0) alt = `<p class="ipucu">Bütün hediyeleri açtın.</p>`;
+  else if (oyunAcik()) alt = `<button type="button" class="btn moss" id="oyun-devam">Sıradaki oyun</button>`;
+  else if (findikVar()) alt = `<p class="ipucu">Sıradaki oyun için yeni bir fındık sakladım. İpucu: ${findikYeri().ipucu}</p>`;
+  else alt = `<p class="ipucu">${sonrakiFindikYazi()}</p>`;
+  el.innerHTML = `${secici()}<div class="odul">
+      <div class="odul-sincap">${mascotSVG('parilti', 'Sincap')}</div>
+      ${g.odullu
+        ? `<p class="tebrik">Aferin sincap yanaklı! Hediyen:</p><p class="hediye">${esc(HEDIYELER[g.hi])}</p><p class="ipucu">Ekran görüntüsü al, bana göster.</p>`
+        : `<p class="tebrik">Bitirdin, aferin!</p>`}
+      ${alt}
+    </div>${hediyeListesi()}`;
+  bindSecici(el);
+  const b = $('#oyun-devam');
+  if (b) b.onclick = () => oyunAc(g.odullu ? undefined : g.secim);
+}
+function oyunKaybetti(g) {
+  const el = $('#oyun');
+  if (!el) return;
+  el.innerHTML = `${secici()}<div class="odul">
+      <div class="odul-sincap">${mascotSVG('findik', 'Sincap')}</div>
+      <p class="tebrik">Olmadı, az kaldı. Bir daha dene.</p>
+      <button type="button" class="btn moss" id="oyun-devam">Tekrar dene</button>
+    </div>${hediyeListesi()}`;
+  bindSecici(el);
+  $('#oyun-devam').onclick = () => oyunAc(g.secim);
+}
+
+function hediyeListesi() {
+  if (!HEDIYELER.length) return '';
+  const k = kazanilan();
+  return `<h3 class="hediye-baslik">Hediyeler</h3><ul class="hediyeler">${HEDIYELER.map(h => isKey(k[h])
+    ? `<li class="acik"><span class="rozet">${TIK}</span><span>${esc(h)}</span></li>`
+    : `<li class="kilit"><span class="rozet">${KILIT}</span><span>Gizli hediye</span></li>`).join('')}</ul>`;
 }
 
 /* ---------- Regl başladı / bitti ---------- */
@@ -979,6 +1696,7 @@ function renderCalendar(A) {
   while (cells.length % 7) cells.push(null);
   const info = cells.map(d => d == null ? null : classify(A, d));
   const band = c => !c ? '' : c.type === 'regl' ? 'r' : (c.type === 'dogurgan' || c.type === 'ovulasyon') ? 'g' : '';
+  const findikGunu = findikBurada('takvim') && partsOf(T).y === y && partsOf(T).m === m ? first + (findikKarma() >>> 5) % days : -1;
   const NAMES = { regl: 'regl', 'regl-tahmin': 'tahmini regl', dogurgan: 'doğurgan dönem', ovulasyon: 'tahmini ovulasyon', gecikme: '', duz: '' };
   let grid = '';
   cells.forEach((d, idx) => {
@@ -992,8 +1710,9 @@ function renderCalendar(A) {
     }
     if (d === T) cls.push('today');
     if (d > T) cls.push('future');
-    const label = `${fmtDate(d, { weekday: true })}${NAMES[c.type] ? ', ' + NAMES[c.type] : ''}${d === T ? ', bugün' : ''}`;
-    grid += `<button type="button" class="${cls.join(' ')}" data-d="${d}" aria-label="${label}"><span>${partsOf(d).d}</span></button>`;
+    const fin = d === findikGunu;
+    const label = `${fmtDate(d, { weekday: true })}${NAMES[c.type] ? ', ' + NAMES[c.type] : ''}${d === T ? ', bugün' : ''}${fin ? ', saklı fındık' : ''}`;
+    grid += `<button type="button" class="${cls.join(' ')}" data-d="${d}" aria-label="${label}"><span>${partsOf(d).d}</span>${fin ? `<i class="gizli-findik takvim" data-findik>${FINDIK_SVG()}</i>` : ''}</button>`;
   });
 
   $('#view').innerHTML = `
@@ -1012,7 +1731,9 @@ function renderCalendar(A) {
 
   $('#cal-prev').onclick = () => { calMonth = m === 0 ? { y: y - 1, m: 11 } : { y, m: m - 1 }; render(); };
   $('#cal-next').onclick = () => { calMonth = m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 }; render(); };
-  document.querySelectorAll('.day[data-d]').forEach(b => { b.onclick = () => daySheet(+b.dataset.d, A); });
+  document.querySelectorAll('.day[data-d]').forEach(b => {
+    b.onclick = e => { const f = e.target.closest('[data-findik]'); if (f) { findikBulundu(f); return; } daySheet(+b.dataset.d, A); };
+  });
 }
 
 function historyHTML(A) {
@@ -1110,7 +1831,7 @@ function renderSettings() {
     </section>
     <section class="set">
       <button class="btn danger" id="s-reset" type="button">Tüm kayıtları sil</button>
-      <p class="version">Sincap ${SURUM}</p>
+      <p class="version">Sincap ${SURUM}${findikBurada('ayarlar') ? findikBtn('ayarlar') : ''}</p>
     </section>`;
   bindSteppers(k => S[k], (k, v) => { S[k] = v; normalize(S, T); save(); });
   if ($('#s-install')) $('#s-install').onclick = installSheet;
