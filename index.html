@@ -17,11 +17,12 @@ window.SINCAP_NOT = {
 /* ============================================================
    OYUN HEDİYELERİ: Notun içindeki oyun düğmesiyle açılır.
    Her oyun bitince sıradaki hediye açılır (yukarıdan aşağı).
-   Kazandıktan 10 gün sonra yeni fındık saklanır, ayda en fazla 3.
+   Kazandıktan 5–10 gün sonra (çoğu zaman 7+) yeni fındık saklanır, ayda en fazla 3.
    Oyun her gün ekranlardan birine saklanan fındıkla açılır
    (bulamadığı fındık kaybolmaz, bulana kadar bekler).
-   Her hediyede oyun türü rastgele gelir (kartlar, yakala, takip,
-   fındık yağmuru, fındık nerede, koşu); aynı oyun üst üste gelmez.
+   Her hediyede oyun türü rastgele gelir (9 oyun: kartlar, yakala, takip,
+   fındık yağmuru, fındık nerede, koşu, kule, besle, fırlat);
+   9 hediyede her oyun bir kez gelir.
    Her hediye çift tırnak içinde, sonunda virgül. Sonradan yeni
    hediye ekleyebilirsin. Bir hediyenin yazısını değiştirirsen
    o hediye yeniden kilitlenir.
@@ -37,6 +38,10 @@ window.SINCAP_HEDIYELER = [
   "Şehir dışında yıldız gecesi, battaniye ve sıcak çikolata benden",
   "Hafta sonu pikniği, sepeti ben hazırlıyorum",
 ];
+/* Sıradaki fındığın günü: bu tarihten önce fındık saklanmaz. Son hediye bu
+   tarihten önce açıldıysa sıradaki fındık tam bu gün gelir, sonrakiler
+   yine 5–10 günde bir. Boş bırakırsan ("") kural kalkar. */
+window.SINCAP_FINDIK_BASLANGIC = "2026-12-11";
 </script>
 <meta name="description" content="Regl ve döngü takibi">
 <meta name="format-detection" content="telephone=no">
@@ -402,6 +407,45 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes yanip { 50% { opacity: .3; } }
 .engel { position: absolute; left: 0; bottom: 26px; will-change: transform; pointer-events: none; }
 .engel svg { display: block; }
+/* Kule yap */
+.kule { position: relative; height: 340px; border-radius: 18px; overflow: hidden; background: linear-gradient(var(--sprout-soft), var(--paper)); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.kule-zemin { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: var(--moss); opacity: .3; }
+.tahta-blok { position: absolute; left: 0; height: 24px; border-radius: 6px; background: linear-gradient(#C08A50, #8B5A2B); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .16), inset 0 2px 0 rgba(255, 255, 255, .2); }
+.tahta-blok.ilk { background: linear-gradient(#9C6A3A, #6E4520); }
+.tahta-blok.tam { animation: tamParla .5s ease; }
+@keyframes tamParla { 40% { box-shadow: 0 0 0 3px var(--gold), 0 0 14px var(--gold); } }
+.tahta-blok.dusen { animation: tahtaDus .75s ease-in forwards; }
+@keyframes tahtaDus { from { transform: translateX(var(--x)); } to { transform: translateX(var(--x)) translateY(280px) rotate(24deg); opacity: 0; } }
+/* Sincabı besle */
+.besle { position: relative; height: 340px; border-radius: 18px; overflow: hidden; background: linear-gradient(var(--sprout-soft), var(--paper)); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.besle-dal { position: absolute; top: 0; left: 18%; right: 18%; height: 12px; border-radius: 0 0 8px 8px; background: #8B5A2B; }
+.sarkac { position: absolute; top: 8px; width: 0; height: 150px; transform-origin: 0 0; will-change: transform; }
+.sarkac .ip { position: absolute; left: -1px; top: 0; width: 2px; height: 150px; background: #7A4E2A; }
+.sarkac-findik, .dusen-findik { position: absolute; width: 34px; height: 34px; }
+.sarkac-findik { left: -17px; top: 133px; }
+.sarkac.bos .sarkac-findik { visibility: hidden; }
+.dusen-findik { left: 0; top: 0; will-change: transform; pointer-events: none; }
+.sarkac-findik svg, .dusen-findik svg { display: block; width: 100%; height: 100%; }
+.dusen-findik.kacti { opacity: .4; }
+.yiyen { position: absolute; left: 0; bottom: 6px; width: 84px; transition: transform .35s ease; }
+.yiyen svg { display: block; width: 100%; height: auto; transform-origin: 50% 92%; }
+.yiyen.ham svg { animation: hop .6s cubic-bezier(.3, .7, .4, 1); }
+.yiyen.uzgun svg { animation: titre .32s ease; }
+/* Fındık fırlat */
+.firlat { position: relative; height: 340px; border-radius: 18px; overflow: hidden; background: linear-gradient(var(--sprout-soft), var(--paper)); touch-action: none; -webkit-user-select: none; user-select: none; }
+.firlat::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: var(--moss); opacity: .3; }
+.firlat .cizgi { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.firlat .lastik { stroke: #5E3B1F; stroke-width: 3; stroke-linecap: round; }
+.firlat .iz { fill: var(--ink-2); opacity: .55; }
+.sapan, .sepet, .atilan { position: absolute; left: 0; top: 0; }
+.sapan { width: 40px; z-index: 1; }
+.sapan svg, .sepet svg, .atilan svg { display: block; width: 100%; height: auto; }
+.sepet { width: 64px; transition: transform .35s ease; }
+.sepet.tuttu svg { animation: tuttuSepet .4s ease; }
+@keyframes tuttuSepet { 40% { transform: scale(1.12) rotate(-4deg); } }
+.atilan { width: 32px; z-index: 2; will-change: transform; }
+.atilan[hidden] { display: none; }
+.atilan.cekiliyor { transition: transform .22s ease-in, opacity .22s ease-in; opacity: 0; }
 .can { margin-left: 6px; white-space: nowrap; }
 .can svg { width: 15px; height: 13px; margin-left: 2px; vertical-align: -1px; }
 .hediye-baslik { font: 600 20px/1.2 var(--serif); margin: 22px 0 4px; }
@@ -842,7 +886,7 @@ const NOT_IZI = (() => {               // not ya da hediyeler değişince sincap
   return String(h);
 })();
 const PREVIEW = /*PREVIEW*/false;
-const SURUM = '1.1';
+const SURUM = '1.2';
 const STORE = 'sincap.v1';
 const UNDO_MS = 6000;
 
@@ -914,7 +958,8 @@ function oyunVeri() {
   if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
   const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
   return { hediye: obj(o.hediye), bulundu: isKey(o.bulundu) ? o.bulundu : null,
-           sira: Array.isArray(o.sira) ? o.sira.filter(n => Number.isInteger(n) && n >= 0) : [] };
+           sira: Array.isArray(o.sira) ? o.sira.filter(n => Number.isInteger(n) && n >= 0) : [],
+           siraN: Number.isInteger(o.siraN) ? o.siraN : 0 };
 }
 const oyunKaydet = v => yanYaz(OYUN_KEY, JSON.stringify(v));
 const kazanilan = () => oyunVeri().hediye;
@@ -1126,7 +1171,7 @@ function showNote() {
 /* ---------- Sincabın oyunları ----------
    Her hediye için bir oyun, türü rastgele (OYUNLAR listesinden).
    Oyun, ekranlardan birine saklanan fındığa dokununca açılır.
-   Kazandıktan FINDIK_ARA gün sonra yeni fındık saklanır; bir takvim ayında
+   Kazandıktan 5–10 gün sonra (FINDIK_ARALIK) yeni fındık saklanır; bir takvim ayında
    en fazla AYLIK_EN_FAZLA hediye. Bulunmayan fındık kaybolmaz, bekler.
    Açılan hediyeler OYUN_KEY'de durur. */
 const GUNLUK = !PREVIEW;   // önizlemede günlük sınır yok
@@ -1152,13 +1197,19 @@ const IKON = {
 let G = null;
 const siradaki = () => { const k = kazanilan(); return HEDIYELER.findIndex(h => !isKey(k[h])); };
 const bugun = () => fromIdx(todayIdx());
-const FINDIK_ARA = 10;       // bir hediyeden sonra yeni fındığa kadar gün
+/* Bir hediyeden sonra yeni fındığa kadar gün: 5–10 arası rastgele.
+   7, 8, 9, 10 gün; 5 ve 6 güne göre iki kat olası (5–6: %10'ar, 7–10: %20'şer). */
+const FINDIK_ARALIK = [5, 6, 7, 7, 8, 8, 9, 9, 10, 10];
 const AYLIK_EN_FAZLA = 3;    // bir takvim ayında en fazla hediye
 /* Sıradaki fındığın saklanacağı gün (gün sırası olarak). İlk fındık hemen. */
+const FINDIK_BASLANGIC = isKey(window.SINCAP_FINDIK_BASLANGIC) ? toIdx(window.SINCAP_FINDIK_BASLANGIC) : -Infinity;
 function siradakiFindikGunu(v) {
   const gunler = Object.values(v.hediye).filter(isKey).map(toIdx);
-  if (!gunler.length) return -Infinity;
-  let g = Math.max(...gunler) + FINDIK_ARA;
+  if (!gunler.length) return FINDIK_BASLANGIC;
+  const son = Math.max(...gunler);
+  // aynı kazanç için hep aynı aralık çıksın diye rastgelelik son kazanç gününden türetilir
+  const ara = FINDIK_ARALIK[(Math.imul(son * 31 + gunler.length, 2654435761) >>> 11) % FINDIK_ARALIK.length];
+  let g = son < FINDIK_BASLANGIC ? FINDIK_BASLANGIC : son + ara;
   for (let i = 0; i < 3; i++) {
     const p = partsOf(g);
     const buAy = gunler.filter(d => { const q = partsOf(d); return q.y === p.y && q.m === p.m; }).length;
@@ -1537,13 +1588,258 @@ function oyunKosu(alan, g) {
   };
 }
 
+/* 7) Kule yap: kayan tahtayı alttakinin üstüne bırak, 10 kat, 3 can */
+function oyunKule(alan, g) {
+  const hedef = 10, BH = 26, ZEMIN = 18;
+  let kat = 0, can = 3, basladi = false, son = 0, oynak = null;
+  const yaz = () => skor(`Kat <b>${kat}/${hedef}</b> <span class="can">${KALP_MINI().repeat(can)}</span>`);
+  yaz();
+  alan.innerHTML = `<div class="kule" id="kule"><div class="kule-zemin"></div></div>
+    <button type="button" class="btn moss oyun-basla" id="oyun-basla">Başla</button>`;
+  const kutu = $('#kule'), W = kutu.clientWidth;
+  const bloklar = [];
+  const tahta = (x, w, i, cls) => {
+    const el = document.createElement('div');
+    el.className = 'tahta-blok ' + cls;
+    el.style.width = w + 'px';
+    el.style.bottom = (ZEMIN + i * BH) + 'px';
+    el.style.transform = `translateX(${x}px)`;
+    el.style.setProperty('--x', x + 'px');
+    kutu.appendChild(el);
+    return el;
+  };
+  const ilkW = Math.round(W * 0.56);
+  bloklar.push({ x: (W - ilkW) / 2, w: ilkW });
+  tahta((W - ilkW) / 2, ilkW, 0, 'ilk');
+  function yeniOynak() {
+    const ust = bloklar[bloklar.length - 1], sag = Math.random() < 0.5;
+    const x = sag ? W - ust.w : 0;
+    oynak = { x, w: ust.w, yon: sag ? -1 : 1, el: tahta(x, ust.w, bloklar.length, 'oynak') };
+  }
+  function kare(t) {
+    if (g !== G || g.son || !document.body.contains(kutu)) return;
+    const dt = son ? Math.min(0.05, (t - son) / 1000) : 0;
+    son = t;
+    if (oynak) {
+      oynak.x += oynak.yon * (130 + kat * 17) * dt;
+      if (oynak.x <= 0) { oynak.x = 0; oynak.yon = 1; }
+      if (oynak.x >= W - oynak.w) { oynak.x = W - oynak.w; oynak.yon = -1; }
+      oynak.el.style.transform = `translateX(${oynak.x.toFixed(1)}px)`;
+    }
+    requestAnimationFrame(kare);
+  }
+  function dusur(x, w, i) {
+    const p = tahta(x, w, i, 'dusen');
+    setTimeout(() => p.remove(), 750);
+  }
+  kutu.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (!basladi || g.son || !oynak) return;
+    const h = oynak, ust = bloklar[bloklar.length - 1];
+    oynak = null;
+    let x = h.x;
+    if (Math.abs(x - ust.x) <= 6) x = ust.x;                       // tam denk gelince kesilmez
+    const sol = Math.max(x, ust.x), ort = Math.min(x + h.w, ust.x + ust.w) - sol;
+    if (ort <= 4) {                                                // ıska: tahta düşer, can gider
+      h.el.remove(); dusur(x, h.w, bloklar.length);
+      can--; yaz();
+      if (can <= 0) { bitir(g, false); return; }
+      zm(g, yeniOynak, 550);
+      return;
+    }
+    if (ort < h.w) dusur(x < ust.x ? x : sol + ort, h.w - ort, bloklar.length);   // taşan parça düşer
+    h.el.style.width = ort + 'px';
+    h.el.style.transform = `translateX(${sol}px)`;
+    h.el.className = 'tahta-blok' + (ort === h.w ? ' tam' : '');
+    bloklar.push({ x: sol, w: ort });
+    kat++; yaz();
+    if (kat >= hedef) { bitir(g, true); return; }
+    zm(g, yeniOynak, 250);
+  });
+  $('#oyun-basla').onclick = () => {
+    if (basladi) return;
+    basladi = true;
+    $('#oyun-basla').remove();
+    yeniOynak();
+    requestAnimationFrame(kare);
+  };
+}
+
+/* 8) Sincabı besle: sallanan fındığı doğru anda bırak, 5 isabet, 3 can */
+function oyunBesle(alan, g) {
+  const hedef = 5, L = 150, Y0 = 8, YW = 84, AMP = 0.95;
+  let isabet = 0, can = 3, basladi = false, son = 0, zaman = 0, periyot = 2.4, durum = 'sallan', sx = 0, dusen = null;
+  const yaz = () => skor(`<b>${isabet}/${hedef}</b> <span class="can">${KALP_MINI().repeat(can)}</span>`);
+  yaz();
+  alan.innerHTML = `<div class="besle" id="besle">
+      <div class="besle-dal"></div>
+      <div class="sarkac" id="sarkac"><span class="ip"></span><span class="sarkac-findik">${FINDIK_SVG()}</span></div>
+      <div class="yiyen" id="yiyen">${mascotSVG('sakin', 'Sincap')}</div>
+    </div>
+    <button type="button" class="btn moss oyun-basla" id="oyun-basla">Başla</button>`;
+  const kutu = $('#besle'), sarkac = $('#sarkac'), yiyen = $('#yiyen');
+  const W = kutu.clientWidth, H = kutu.clientHeight, AGIZ = H - 52;
+  sarkac.style.left = (W / 2) + 'px';
+  function sincapKoy(ilk) {
+    const yari = Math.min(L * Math.sin(AMP) - 8, W / 2 - YW / 2 - 4);
+    let x;
+    do { x = W / 2 + (Math.random() * 2 - 1) * yari; } while (!ilk && Math.abs(x - sx) < 60);
+    sx = x;
+    yiyen.style.transform = `translateX(${(sx - YW / 2).toFixed(1)}px)`;
+  }
+  sincapKoy(true);
+  const aci = () => AMP * Math.sin(zaman * 2 * Math.PI / periyot);
+  function kare(t) {
+    if (g !== G || g.son || !document.body.contains(kutu)) return;
+    const dt = son ? Math.min(0.05, (t - son) / 1000) : 0;
+    son = t;
+    zaman += dt;
+    sarkac.style.transform = `rotate(${(-aci() * 180 / Math.PI).toFixed(2)}deg)`;
+    if (dusen) {
+      dusen.vy += 1700 * dt; dusen.y += dusen.vy * dt;
+      dusen.el.style.transform = `translate(${(dusen.x - 17).toFixed(1)}px, ${(dusen.y - 17).toFixed(1)}px)`;
+      if (dusen.y >= AGIZ) {
+        const ok = Math.abs(dusen.x - sx) <= 30, el = dusen.el;
+        dusen = null;
+        if (ok) { isabet++; el.remove(); yiyen.classList.remove('ham', 'uzgun'); void yiyen.offsetWidth; yiyen.classList.add('ham'); }
+        else { can--; el.classList.add('kacti'); setTimeout(() => el.remove(), 500); yiyen.classList.remove('ham', 'uzgun'); void yiyen.offsetWidth; yiyen.classList.add('uzgun'); }
+        yaz();
+        if (isabet >= hedef) { bitir(g, true); return; }
+        if (can <= 0) { bitir(g, false); return; }
+        zm(g, () => {
+          if (ok) { periyot = Math.max(1.4, periyot - 0.22); sincapKoy(false); }
+          sarkac.classList.remove('bos'); durum = 'sallan';
+        }, 650);
+      }
+    }
+    requestAnimationFrame(kare);
+  }
+  kutu.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (!basladi || g.son || durum !== 'sallan') return;
+    const th = aci();
+    const el = document.createElement('div');
+    el.className = 'dusen-findik';
+    el.innerHTML = FINDIK_SVG();
+    kutu.appendChild(el);
+    dusen = { x: W / 2 + L * Math.sin(th), y: Y0 + L * Math.cos(th), vy: 0, el };
+    sarkac.classList.add('bos');
+    durum = 'dus';
+  });
+  requestAnimationFrame(kare);
+  $('#oyun-basla').onclick = () => { if (basladi) return; basladi = true; $('#oyun-basla').remove(); };
+}
+
+/* 9) Fındık fırlat: sapanla sepete at, 10 atışta 5 isabet */
+const SAPAN_SVG = `<svg viewBox="0 0 40 70" aria-hidden="true"><path d="M20 70 V40 M20 40 L6 8 M20 40 L34 8" stroke="#7A4E2A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+const SEPET_SVG = `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M4 8 H60 L52 46 H12 Z" fill="#C08A50"/>
+  <g stroke="#9A6A38" stroke-width="2"><path d="M8 18 H56"/><path d="M10 28 H54"/><path d="M12 38 H52"/><path d="M20 8 L22 46"/><path d="M32 8 V46"/><path d="M44 8 L42 46"/></g>
+  <rect x="1" y="4" width="62" height="8" rx="4" fill="#8B5A2B"/></svg>`;
+function oyunFirlat(alan, g) {
+  const hedef = 5, HAK = 10, YER = 900, K = 8.5, MAXC = 105, R = 16, HASSAS = 1.3;   // HASSAS: parmak 1,3 kat yol alınca fındık 1 kat çekilir (ince ayar)
+  let isabet = 0, atis = 0, basladi = false, son = 0, cek = null, ucan = null;
+  const yaz = () => skor(`<b>${isabet}/${hedef}</b> · ${HAK - atis} atış kaldı`);
+  yaz();
+  alan.innerHTML = `<div class="firlat" id="firlat">
+      <svg class="cizgi" id="cizgi" aria-hidden="true"></svg>
+      <div class="sepet" id="sepet">${SEPET_SVG}</div>
+      <div class="sapan" id="sapan">${SAPAN_SVG}</div>
+      <div class="atilan" id="atilan">${FINDIK_SVG()}</div>
+    </div>
+    <p class="hint oyun-not">Fındığı parmağınla geri çek, bırak. Noktalar yolun başını gösterir.</p>
+    <button type="button" class="btn moss oyun-basla" id="oyun-basla">Başla</button>`;
+  const kutu = $('#firlat'), cizgi = $('#cizgi'), sepetEl = $('#sepet'), atilan = $('#atilan'), sapan = $('#sapan');
+  const W = kutu.clientWidth, H = kutu.clientHeight;
+  const P = { x: 76, y: H - 104 };
+  const sol = { x: P.x - 14, y: P.y }, sag = { x: P.x + 14, y: P.y };
+  cizgi.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  sapan.style.transform = `translate(${P.x - 20}px, ${P.y - 8}px)`;
+  const sepet = { x: 0, y: 0 };
+  function sepetKoy() {
+    const z = Math.min(isabet, 4) / 4;
+    sepet.x = W * 0.56 + Math.random() * (W * 0.44 - 44) * (0.35 + 0.65 * z);
+    sepet.y = H - 58 - Math.random() * H * 0.4 * (0.25 + 0.75 * z);
+    sepetEl.style.transform = `translate(${(sepet.x - 32).toFixed(1)}px, ${(sepet.y - 8).toFixed(1)}px)`;
+  }
+  const koy = (x, y) => { atilan.style.transform = `translate(${(x - R).toFixed(1)}px, ${(y - R).toFixed(1)}px)`; };
+  const temizle = () => { cizgi.innerHTML = ''; };
+  sepetKoy(); koy(P.x, P.y);
+  function cekis(e) {
+    const r = kutu.getBoundingClientRect();
+    let dx = (e.clientX - r.left - P.x) / HASSAS, dy = (e.clientY - r.top - P.y) / HASSAS;
+    const d = Math.hypot(dx, dy);
+    if (d > MAXC) { dx *= MAXC / d; dy *= MAXC / d; }
+    return { dx, dy };
+  }
+  function ciz(c) {
+    const nx = P.x + c.dx, ny = P.y + c.dy, vx = -c.dx * K, vy = -c.dy * K;
+    let s = `<line x1="${sol.x}" y1="${sol.y}" x2="${nx}" y2="${ny}" class="lastik"/><line x1="${sag.x}" y1="${sag.y}" x2="${nx}" y2="${ny}" class="lastik"/>`;
+    for (let t = 0.05; t <= 0.46; t += 0.05) s += `<circle cx="${(nx + vx * t).toFixed(1)}" cy="${(ny + vy * t + 0.5 * YER * t * t).toFixed(1)}" r="3" class="iz"/>`;
+    cizgi.innerHTML = s;
+    koy(nx, ny);
+  }
+  kutu.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (!basladi || g.son || ucan) return;
+    try { kutu.setPointerCapture(e.pointerId); } catch (_) {}
+    cek = cekis(e); ciz(cek);
+  });
+  kutu.addEventListener('pointermove', e => { if (cek) { cek = cekis(e); ciz(cek); } });
+  const birak = () => {
+    if (!cek) return;
+    const c = cek;
+    cek = null; temizle();
+    if (Math.hypot(c.dx, c.dy) < 16) { koy(P.x, P.y); return; }
+    atis++; yaz();
+    ucan = { x: P.x + c.dx, y: P.y + c.dy, vx: -c.dx * K, vy: -c.dy * K };
+  };
+  kutu.addEventListener('pointerup', birak);
+  kutu.addEventListener('pointercancel', birak);
+  function sonraki(ok) {
+    if (ok) { isabet++; sepetEl.classList.remove('tuttu'); void sepetEl.offsetWidth; sepetEl.classList.add('tuttu'); }
+    yaz();
+    if (isabet >= hedef) { bitir(g, true); return; }
+    if (atis >= HAK) { bitir(g, false); return; }
+    zm(g, () => { if (ok) sepetKoy(); atilan.classList.remove('cekiliyor'); koy(P.x, P.y); atilan.hidden = false; }, 650);
+  }
+  function kare(t) {
+    if (g !== G || g.son || !document.body.contains(kutu)) return;
+    const dt = son ? Math.min(0.04, (t - son) / 1000) : 0;
+    son = t;
+    if (ucan) {
+      ucan.vy += YER * dt; ucan.x += ucan.vx * dt; ucan.y += ucan.vy * dt;
+      koy(ucan.x, ucan.y);
+      // sepetin üstünden ya da yakınından geçen fındık yakalanıp içine çekilir
+      if (Math.abs(ucan.x - sepet.x) <= 36 && ucan.y >= sepet.y - 55 && ucan.y <= sepet.y + 40) {
+        ucan = null;
+        atilan.classList.add('cekiliyor');
+        atilan.style.transform = `translate(${(sepet.x - R).toFixed(1)}px, ${(sepet.y + 4 - R).toFixed(1)}px) scale(.45)`;
+        setTimeout(() => { atilan.hidden = true; }, 240);
+        sonraki(true);
+      } else if (ucan.x > W + 30 || ucan.x < -30 || ucan.y > H + 30) {
+        ucan = null; atilan.hidden = true; sonraki(false);
+      }
+    }
+    requestAnimationFrame(kare);
+  }
+  $('#oyun-basla').onclick = () => {
+    if (basladi) return;
+    basladi = true;
+    $('#oyun-basla').remove();
+    requestAnimationFrame(kare);
+  };
+}
+
 const OYUNLAR = [
   { kisa: 'Kartlar', ad: 'Eşini bul', bilgi: 'Kartları çevir, eşlerini bul. En fazla 20 hamle.', basla: oyunKartlar },
   { kisa: 'Yakala', ad: 'Sincabı yakala', bilgi: 'Yuvadan çıkan sincaplara dokun. 30 saniyede 15 tane yakala.', basla: oyunYakala },
   { kisa: 'Takip', ad: 'Sincabı takip et', bilgi: 'Sincap bir sıra gösterecek, aynısını tekrarla. 6’lı sırayı tamamla.', basla: oyunTakip },
   { kisa: 'Yağmur', ad: 'Fındık yağmuru', bilgi: 'Düşen fındıkları sincapla tut. 30 saniyede 20 puan topla.', basla: oyunYagmur },
   { kisa: 'Nerede', ad: 'Fındık nerede?', bilgi: 'Fındık şapkalardan birinin altında. Karışırken izle, 3 kez doğru bil. 2 hata hakkın var.', basla: oyunBardak },
-  { kisa: 'Koşu', ad: 'Sincap koşusu', bilgi: 'Engellerin üstünden zıpla. 15 engeli geç, 3 canın var.', basla: oyunKosu }
+  { kisa: 'Koşu', ad: 'Sincap koşusu', bilgi: 'Engellerin üstünden zıpla. 15 engeli geç, 3 canın var.', basla: oyunKosu },
+  { kisa: 'Kule', ad: 'Kule yap', bilgi: 'Tahta sağa sola gidiyor. Alttakinin üstüne gelince dokun; taşan kısım düşer. 10 kat yap, 3 canın var.', basla: oyunKule },
+  { kisa: 'Besle', ad: 'Sincabı besle', bilgi: 'Fındık sallanıyor. Sincabın tam üstüne gelince dokun, ağzına düşsün. 5 isabet, 3 can.', basla: oyunBesle },
+  { kisa: 'Fırlat', ad: 'Fındık fırlat', bilgi: 'Fındığı geri çek, bırak, sepete at. 10 atışta 5 isabet.', basla: oyunFirlat }
 ];
 
 /* Önizlemede oyunlar elle de seçilebilir (ödülsüz) */
@@ -1560,9 +1856,11 @@ function bindSecici(el) {
    kaybedip tekrar denediğinde aynı oyun gelir. Aynı oyun üst üste gelmez. */
 function oyunTuru(hi) {
   const v = oyunVeri(), n = OYUNLAR.length;
+  if (v.siraN !== n) { v.sira = v.sira.slice(0, hi); v.siraN = n; }   // oyun sayısı değişti: açılmamış hediyelerin oyunları yeniden
   while (v.sira.length <= hi) {
-    const tur = karistir([...Array(n).keys()]);
-    if (v.sira.length && tur[0] === v.sira[v.sira.length - 1]) tur.push(tur.shift());
+    const yeni = [...Array(n).keys()].filter(k => !v.sira.includes(k));   // önce hiç oynanmamış oyunlar
+    const tur = karistir(yeni.length ? yeni : [...Array(n).keys()]);
+    if (v.sira.length && tur.length > 1 && tur[0] === v.sira[v.sira.length - 1]) tur.push(tur.shift());
     v.sira.push(...tur);
   }
   oyunKaydet(v);
@@ -2020,7 +2318,23 @@ window.addEventListener('beforeinstallprompt', e => {
 window.addEventListener('appinstalled', () => { deferredPrompt = null; });
 if (!PREVIEW && 'serviceWorker' in navigator &&
     (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      // ana ekrandan geri dönünce (kapatıp açmadan) yeni sürüm var mı bak
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+  });
+  // yeni sürüm devreye girince bir kez yenile; açık bir pencere varken bekle, kapanınca ya da öne gelince yenile
+  const eskiKontrol = !!navigator.serviceWorker.controller;
+  let yenilendi = false;
+  const yenileyebilir = () => !document.querySelector('#sheet.open');
+  const yenile = () => { if (!yenilendi && yenileyebilir()) { yenilendi = true; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!eskiKontrol) return;                        // ilk kurulum: yenilemeye gerek yok
+    if (document.visibilityState === 'visible') yenile();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') yenile(); });
+    setInterval(yenile, 2000);                       // pencere kapanınca
+  });
 }
 
 document.documentElement.lang = 'tr';
